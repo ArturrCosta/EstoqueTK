@@ -1,4 +1,6 @@
 from pathlib import Path
+from math import atan2, cos, sin, pi
+from reportlab.graphics.shapes import Drawing, Rect, String, Line, PolyLine
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
@@ -6,7 +8,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak,
-    KeepTogether
+    KeepTogether, Image, Preformatted
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -37,9 +39,78 @@ def p(text, style=BODY):
     return Paragraph(text, style)
 
 
+def code(text):
+    return Preformatted(text, CODE)
+
+
+def class_diagram():
+    """UML vetorial: atributos, metodos e dependencias do codigo atual."""
+    drawing = Drawing(480, 480)
+    ink = colors.HexColor('#374151')
+    accent = colors.HexColor('#2563eb')
+
+    def box(x, y, width, height, title, attributes, methods):
+        drawing.add(Rect(x, y, width, height, fillColor=colors.white, strokeColor=ink))
+        drawing.add(Rect(x, y + height - 25, width, 25,
+                         fillColor=colors.HexColor('#e5edff'), strokeColor=ink))
+        drawing.add(String(x + width / 2, y + height - 17, title,
+                           fontName='Helvetica-Bold', fontSize=10, textAnchor='middle'))
+        cursor = y + height - 39
+        for text in attributes:
+            drawing.add(String(x + 8, cursor, text, fontName='Helvetica', fontSize=8))
+            cursor -= 13
+        drawing.add(Line(x, cursor + 5, x + width, cursor + 5, strokeColor=ink))
+        cursor -= 10
+        for text in methods:
+            drawing.add(String(x + 8, cursor, text, fontName='Helvetica', fontSize=8))
+            cursor -= 13
+
+    def arrow(points, label, label_x, label_y):
+        drawing.add(PolyLine(points, strokeColor=accent, strokeWidth=1.1, strokeDashArray=[4, 3]))
+        x0, y0, x1, y1 = points[-4:]
+        angle = atan2(y1 - y0, x1 - x0)
+        for delta in (-pi / 6, pi / 6):
+            drawing.add(Line(x1, y1, x1 - 8 * cos(angle + delta),
+                             y1 - 8 * sin(angle + delta), strokeColor=accent))
+        drawing.add(String(label_x, label_y, label, fontName='Helvetica', fontSize=8, fillColor=accent))
+
+    box(5, 310, 205, 160, 'LoginWindow',
+        ['- root', '- database', '- on_success'],
+        ['+ build()', '+ login()', '+ open_registration()'])
+    box(270, 285, 205, 185, 'MainWindow',
+        ['- root / window', '- database', '- on_logout'],
+        ['+ show_dashboard()', '+ show_products()', '+ open_product_form()',
+         '+ show_movements()', '+ logout()'])
+    box(5, 15, 235, 245, 'DatabaseManager',
+        ['- config', '- current_user_id'],
+        ['+ connect() / initialize_database()', '+ authenticate_user() / create_user()',
+         '+ set_current_user() / clear_current_user()', '+ list_products() / get_product()',
+         '+ create_product() / update_product()', '+ delete_product()',
+         '+ add_stock() / remove_stock()', '+ list_movements() / dashboard_stats()',
+         '- _write_backup()'])
+    box(290, 40, 180, 110, 'Logger', [],
+        ['+ configurar() [static]', '+ registrar(error) [static]'])
+    arrow([100, 310, 100, 260], 'consulta', 111, 281)
+    arrow([320, 285, 320, 275, 200, 275, 200, 260], 'consulta / altera', 235, 264)
+    arrow([475, 350, 480, 350, 480, 175, 380, 175, 380, 150], 'registra erros', 386, 185)
+    arrow([210, 380, 250, 380, 250, 95, 290, 95], 'registra erros', 255, 164)
+    return drawing
+
+
+def screenshot(filename, caption, max_height=97*mm):
+    path = ROOT / 'docs' / 'imagens' / filename
+    if not path.is_file():
+        raise FileNotFoundError(f'Captura ausente: {path}. Execute docs/capturar_telas.py.')
+    image = Image(str(path))
+    scale = min(174*mm / image.imageWidth, max_height / image.imageHeight)
+    image.drawWidth = image.imageWidth * scale
+    image.drawHeight = image.imageHeight * scale
+    return KeepTogether([image, Spacer(1, 2*mm), p(caption, SMALL), Spacer(1, 3*mm)])
+
+
 def make_documentation():
     path = ROOT / 'documentacao.pdf'
-    doc = SimpleDocTemplate(str(path), pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=18*mm, bottomMargin=18*mm)
+    doc = SimpleDocTemplate(str(path), title='StockFlow - Documentacao do projeto', pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=18*mm, bottomMargin=18*mm)
     story = []
     story += [Spacer(1, 32*mm), p('STOCKFLOW', TITLE), p('Documentacao do prototipo - Sistema de Controle de Estoque', SUB)]
     story += [p('Python + Tkinter + MySQL + Matplotlib', ParagraphStyle('Tech', parent=SUB, fontSize=12, textColor=colors.HexColor('#1f2937'))), Spacer(1, 25*mm)]
@@ -51,7 +122,7 @@ def make_documentation():
         [p('Multiplas janelas', SMALL), p('Login, janela principal e formularios secundarios para cadastro/edicao.', SMALL)],
         [p('MySQL', SMALL), p('DatabaseManager cria/acessa estoque_db e filtra produtos e movimentacoes pelo usuario_id da sessao.', SMALL)],
         [p('CRUD completo', SMALL), p('Create, Read, Update e Delete implementados para produtos.', SMALL)],
-        [p('Grafico', SMALL), p('Matplotlib gera um grafico de barras com a quantidade atual de cada produto.', SMALL)],
+        [p('Grafico', SMALL), p('Matplotlib incorpora graficos de estoque, entradas x saidas e valor bruto das saidas.', SMALL)],
         [p('Log de erros', SMALL), p('Logger registra excecoes em error.log com data, hora e detalhes.', SMALL)],
         [p('POO', SMALL), p('Classes DatabaseManager, LoginWindow, MainWindow e Logger organizam as responsabilidades.', SMALL)],
         [p('Biblioteca extra', SMALL), p('Matplotlib e mysql-connector-python.', SMALL)],
@@ -88,11 +159,72 @@ def make_documentation():
     story += [p('Relacionamento: produtos.usuario_id e movimentacoes.usuario_id referenciam usuarios.id. movimentacoes.produto_id referencia produtos.id com ON DELETE SET NULL, e produto_nome guarda o nome no momento da movimentacao. Assim, o historico da propria conta sobrevive a exclusoes. Dados de bancos antigos sem proprietario sao associados ao admin durante a migracao.', BODY)]
     story += [p('5. CRUD de produtos', H1), p('<b>Create:</b> cadastra um produto.<br/><b>Read:</b> lista e consulta produtos.<br/><b>Update:</b> altera os dados de um produto.<br/><b>Delete:</b> exclui o produto selecionado.', BODY)]
     story += [p('6. Movimentacoes', H1), p('Ao cadastrar um produto com quantidade inicial maior que zero, o sistema registra uma ENTRADA. Ao editar, somente a diferenca de quantidade vira ENTRADA ou SAIDA. Ao excluir, a quantidade restante e registrada como SAIDA antes da exclusao. O sistema impede quantidade negativa e o historico mostra as 50 movimentacoes mais recentes.', BODY)]
-    story += [p('7. Execucao', H1), p('1. Ligar o MySQL pelo XAMPP ou servidor local.<br/>2. Criar e ativar a venv.<br/>3. Executar pip install -r requirements.txt.<br/>4. Executar python main.py.', BODY)]
-    story += [p('Login inicial: admin / admin123', CODE)]
-    story += [p('8. Roteiro de demonstracao', H1), p('Login com admin -> mostrar estoque existente -> sair da conta -> criar/entrar com outra conta e comprovar que o estoque esta vazio e separado -> cadastrar um produto -> sair e retornar ao admin -> comprovar que o estoque do admin permaneceu separado -> cadastrar/editar/excluir produto de teste -> conferir entradas e saidas no historico -> dashboard/grafico -> error.log.', BODY)]
-    story += [p('9. Personalizacao visual', H1), p('As cores principais estao concentradas em THEME, em gui.py. O login possui LOGIN_THEME em login.py. Tambem podem ser alterados nome do sistema, fontes, espacamentos, botoes, tamanho das janelas e logo, mantendo a logica do banco separada.', BODY)]
-    story += [p('10. UML simplificado', H1), p('DatabaseManager fornece os dados para LoginWindow e MainWindow. Logger e utilizado para registrar excecoes. DatabaseManager se comunica com o MySQL. O relacionamento de banco principal e movimentacoes.produto_id -> produtos.id, com nome armazenado no historico para preservar registros de produtos excluidos.', BODY)]
+    story += [PageBreak(), p('7. Diagrama de classes (UML)', H1)]
+    story += [p('As setas tracejadas indicam dependencias entre classes; + indica um membro publico e - um membro interno. Sao mostrados os principais membros, sem listar todos os widgets.', BODY), class_diagram()]
+    story += [p('Inicializacao e comunicacao', H2), p('main.py cria DatabaseManager e LoginWindow. Apos autenticar, define o usuario ativo e cria MainWindow com o mesmo objeto de banco. LoginWindow e MainWindow consultam esse objeto; os erros tratados pela interface sao encaminhados a Logger. DatabaseManager acessa o MySQL por mysql-connector-python e grava o backup JSON.', BODY)]
+    story += [p('Principais metodos', H2), p('<b>initialize_database():</b> cria/migra o esquema e prepara a conta inicial. <b>authenticate_user():</b> verifica o hash da senha. <b>create/update/delete_product():</b> alteram produtos e registram movimentacoes. <b>show_dashboard():</b> incorpora os graficos. <b>registrar():</b> grava a excecao e seu traceback no log.', BODY)]
+
+    story += [PageBreak(), p('8. Instalacao e configuracao', H1)]
+    story += [p('8.1. Preparar o Python (Windows / PowerShell)', H2)]
+    story += [p('Instale Python 3.12 com Tcl/Tk e pip. A documentacao foi gerada com essa versao. Abra o PowerShell na pasta que contem main.py. Os comandos abaixo usam o Python do ambiente virtual diretamente, sem exigir ativacao do ambiente.', BODY)]
+    story += [code('py -3.12 --version\npy -3.12 -m venv .venv\n.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt')]
+    story += [p('Se o comando py nao existir, use python no lugar de py -3.12, apos conferir python --version. No VS Code, selecione .venv/Scripts/python.exe como interpretador.', BODY)]
+    story += [p('Dependencias', H2), p('<b>mysql-connector-python:</b> conexao com o banco. <b>matplotlib:</b> graficos incorporados ao Tkinter. <b>reportlab:</b> geracao dos PDFs. Tkinter faz parte da instalacao do Python com Tcl/Tk.', BODY)]
+    story += [code('.\\.venv\\Scripts\\python.exe -c "import tkinter, mysql.connector, matplotlib"')]
+    story += [p('8.2. Iniciar o servidor MySQL', H2), p('Use um servidor MySQL local. Se estiver usando XAMPP, abra o painel e inicie o servico de banco; Apache nao e necessario para executar o aplicativo. Em uma instalacao MySQL independente, inicie o servico do MySQL no Windows. Confira a porta configurada no servidor; o projeto usa 3306 por padrao.', BODY)]
+    story += [p('8.3. Ajustar a conexao em database.py', H2), p('Edite o dicionario DB_CONFIG com os dados do seu servidor. O exemplo abaixo corresponde a uma instalacao local com usuario root sem senha; se houver senha configurada, preencha password com a senha correta.', BODY)]
+    story += [code('DB_CONFIG = {\n    "host": "localhost",\n    "port": 3306,\n    "user": "root",\n    "password": "",\n    "database": "estoque_db",\n}')]
+    story += [p('host e o endereco do servidor; port e a porta TCP; user/password sao as credenciais do MySQL; database e o nome do banco. Essas credenciais sao diferentes do login admin/admin123 usado na interface.', BODY)]
+
+    story += [PageBreak(), p('8. Instalacao e configuracao (continuacao)', H1)]
+    story += [p('8.4. Criar o banco e executar', H2), p('Com o servidor ligado e DB_CONFIG ajustado, execute:', BODY)]
+    story += [code('.\\.venv\\Scripts\\python.exe main.py')]
+    story += [p('Na primeira abertura, initialize_database() cria estoque_db, usuarios, produtos e movimentacoes, alem da conta admin e dos produtos de exemplo. O usuario do MySQL precisa ter permissao para criar o banco/tabelas, alterar a estrutura e executar SELECT, INSERT, UPDATE e DELETE. Em bancos existentes, faca um backup antes de abrir uma versao que aplique migracoes.', BODY)]
+    story += [p('<b>Login inicial da aplicacao:</b> usuario admin; senha admin123. Em uma base existente, essa senha so funciona se a conta inicial nao tiver sido alterada.', BODY)]
+    story += [p('Alternativa: importar banco.sql', H2), p('Para uma instalacao nova, abra banco.sql no MySQL Workbench conectado ao servidor e execute o script completo. Ele ja inclui CREATE DATABASE e USE estoque_db. Outra opcao e abrir o cliente mysql e usar SOURCE com o caminho absoluto do arquivo:', BODY)]
+    story += [code('mysql -h localhost -P 3306 -u root -p\nSOURCE E:/programacao/EstoqueTK/banco.sql;')]
+    story += [p('Substitua o caminho acima pelo local do seu projeto e informe a senha do MySQL quando solicitada; para root sem senha, pressione Enter. Ajuste host, porta e usuario se necessario. A importacao manual nao e obrigatoria: a aplicacao prepara o banco automaticamente. banco.sql descreve uma instalacao nova; migracoes de estruturas antigas sao feitas pelo programa.', BODY)]
+    story += [p('8.5. Problemas comuns', H2)]
+    errors = [
+        ['Sintoma', 'Verificacao / solucao'],
+        ['ModuleNotFoundError', 'Reinstale requirements.txt com o Python da .venv e execute main.py com esse mesmo interpretador.'],
+        ['Erro 2003 / conexao recusada', 'Confira se o servidor esta iniciado e se host e porta de DB_CONFIG correspondem ao servidor.'],
+        ['Erro 1045 / Access denied', 'Confira usuario, senha e autorizacao de acesso do usuario MySQL.'],
+        ['Permissao negada ao criar/alterar', 'Use uma conta MySQL com privilegios para a inicializacao e as migracoes do esquema.'],
+        ['Login recusado na interface', 'Use uma conta da tabela usuarios. As credenciais MySQL nao substituem o login da aplicacao.'],
+        ['Outro erro', 'Consulte error.log na pasta do projeto; ele inclui data, hora e traceback.'],
+    ]
+    table = Table([[p(c, SMALL) for c in row] for row in errors], colWidths=[52*mm, 122*mm], repeatRows=1)
+    table.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#e5e7eb')), ('GRID', (0, 0), (-1, -1), .4, colors.HexColor('#d1d5db')), ('VALIGN', (0, 0), (-1, -1), 'TOP'), ('TOPPADDING', (0, 0), (-1, -1), 6), ('BOTTOMPADDING', (0, 0), (-1, -1), 6)]))
+    story += [table]
+
+    story += [PageBreak(), p('9. Exemplos de uso e telas', H1)]
+    story += [p('<b>Origem das imagens:</b> capturas dos widgets reais de LoginWindow e MainWindow, executados com o adaptador DadosDemonstracao de docs/capturar_telas.py. Os dados sao ficticios e ficam em memoria; estas imagens demonstram a interface e seus callbacks, sem validar autenticacao, conexao, transacoes ou persistencia no MySQL.', SMALL)]
+    story += [screenshot('01_login.png', '<b>Figura 1 - Login.</b> Informe usuario e senha e clique em ENTRAR. Criar outra conta abre o formulario de cadastro.', 85*mm)]
+    story += [screenshot('02_dashboard.png', '<b>Figura 2 - Dashboard.</b> Os dados de demonstracao mostram 3 produtos, 36 unidades e 1 produto em estoque baixo. Role a tela para consultar os demais graficos.', 100*mm)]
+
+    story += [PageBreak(), p('9.1. Consultar e cadastrar produtos', H1)]
+    story += [p('Em Produtos, consulte nome, categoria, quantidade, preco e estoque minimo. Para cadastrar, clique em Novo produto, preencha os campos e clique em Salvar. Nome e categoria sao normalizados para minusculas e sem acentos.', BODY)]
+    story += [screenshot('03_produtos.png', '<b>Figura 3 - Consulta (Read).</b> A linha do mouse e destacada porque possui 4 unidades, abaixo do minimo de 5.', 94*mm)]
+    story += [screenshot('04_cadastro.png', '<b>Figura 4 - Cadastro (Create).</b> Exemplo: Webcam USB; Acessorios; quantidade 10; preco R$ 120,00; estoque minimo 3.', 100*mm)]
+
+    story += [PageBreak(), p('9.2. Conferir o cadastro e editar', H1)]
+    story += [p('Depois de salvar, webcam usb aparece na listagem com 10 unidades. Para editar, selecione sua linha e clique em Editar selecionado; altere a quantidade para 15 e salve. A diferenca de 5 unidades gera uma nova entrada.', BODY)]
+    story += [screenshot('05_cadastrado.png', '<b>Figura 5 - Resultado do cadastro.</b> O quarto produto aparece com o nome normalizado e a quantidade inicial de 10 unidades.', 96*mm)]
+    story += [screenshot('06_edicao.png', '<b>Figura 6 - Edicao (Update).</b> O formulario existente e preenchido com os dados do produto; o exemplo altera a quantidade total para 15.', 100*mm)]
+
+    story += [PageBreak(), p('9.3. Conferir a edicao e excluir', H1)]
+    story += [p('Confira o saldo de 15 unidades. Para excluir, selecione webcam usb, clique em Excluir selecionado e confirme. A exclusao remove o produto da lista e registra a saida das 15 unidades restantes, mantendo seu historico.', BODY)]
+    story += [screenshot('07_editado.png', '<b>Figura 7 - Resultado da edicao.</b> A coluna Quantidade agora mostra 15 para webcam usb.', 97*mm)]
+    story += [screenshot('08_excluido.png', '<b>Figura 8 - Resultado da exclusao (Delete).</b> webcam usb deixa a listagem; os tres produtos iniciais permanecem.', 97*mm)]
+
+    story += [PageBreak(), p('9.4. Historico e validacoes', H1)]
+    story += [screenshot('09_historico.png', '<b>Figura 9 - Historico apos as operacoes.</b> Para webcam usb aparecem ENTRADA 10 (cadastro), ENTRADA 5 (edicao) e SAIDA 15 (exclusao), apresentadas da mais recente para a mais antiga.', 108*mm)]
+    story += [p('Ajuste rapido de estoque', H2), p('Na tela Produtos, escolha um produto no seletor e informe uma quantidade positiva para entrada ou negativa para saida. Exemplo: 5 adiciona cinco unidades; -2 retira duas. Uma retirada maior que o saldo e recusada. Saidas pelo ajuste negativo guardam o preco unitario para o grafico de valor bruto; correcao pelo formulario e exclusao nao sao tratadas como venda.', BODY)]
+    story += [p('Conferencia com banco real antes da entrega', H2), p('Execute main.py conectado ao MySQL e confira: login valido e senha incorreta; cadastro, listagem, edicao e exclusao; historico; recusa de campos vazios e quantidade negativa; graficos; sair da conta e entrar novamente. Reinicie a aplicacao para confirmar a persistencia e use outra conta para conferir o isolamento dos dados. As capturas deste documento nao substituem essa verificacao.', BODY)]
+    story += [p('10. Manutencao da documentacao', H1), p('As cores da interface ficam em THEME (gui.py) e LOGIN_THEME (login.py). As imagens usadas neste PDF estao em docs/imagens. Para reproduzir as capturas no Windows e depois atualizar somente a documentacao:', BODY)]
+    story += [code('.\\.venv\\Scripts\\python.exe docs/capturar_telas.py\n.\\.venv\\Scripts\\python.exe -c "import gerar_pdfs; gerar_pdfs.make_documentation()"')]
+    story += [p('O script de capturas nao conecta ao banco nem altera os dados reais. Para gerar tambem os slides, execute gerar_pdfs.py. O roteiro em roteiro_apresentacao.md orienta a demonstracao de aproximadamente 20 minutos.', SMALL)]
     doc.build(story, onFirstPage=header_footer, onLaterPages=header_footer)
     return path
 

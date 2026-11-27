@@ -174,6 +174,21 @@ Centraliza o registro de exceções no arquivo `error.log`.
 | Log de Erros | `Logger` grava exceções em `error.log` |
 | Documentação | `documentacao.pdf` e `UML.txt` |
 
+### Atualizar a documentação
+
+O `documentacao.pdf` inclui o diagrama de classes, a instalação no Windows, a configuração do MySQL e nove capturas do fluxo de consulta, cadastro, edição e exclusão de produtos. O texto e o diagrama são gerados por `gerar_pdfs.py`; as imagens ficam em `docs/imagens/`.
+
+As capturas mostram a interface Tkinter do projeto com dados fictícios em memória, fornecidos pelo adaptador de `docs/capturar_telas.py`. Elas não comprovam autenticação ou persistência no MySQL. Antes da entrega, execute `main.py` com o servidor configurado e confira o funcionamento com o banco real.
+
+Para reproduzir as imagens no Windows e atualizar somente a documentação, após instalar `requirements.txt`:
+
+```powershell
+.\.venv\Scripts\python.exe docs/capturar_telas.py
+.\.venv\Scripts\python.exe -c "import gerar_pdfs; gerar_pdfs.make_documentation()"
+```
+
+O script de capturas abre e fecha as janelas automaticamente, sem acessar o MySQL nem modificar dados reais. Para atualizar também os slides, execute `.\.venv\Scripts\python.exe gerar_pdfs.py`.
+
 ### Categorias e normalização
 No cadastro/edição, o campo Categoria mostra categorias já usadas e também permite digitar uma nova. Nome e categoria são padronizados para minúsculas, sem acentos e com espaços duplicados removidos. Nomes equivalentes após essa padronização não podem ser cadastrados duas vezes na mesma conta.
 
