@@ -113,7 +113,14 @@ def make_documentation():
     doc = SimpleDocTemplate(str(path), title='StockFlow - Documentacao do projeto', pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=18*mm, bottomMargin=18*mm)
     story = []
     story += [Spacer(1, 32*mm), p('STOCKFLOW', TITLE), p('Documentacao do prototipo - Sistema de Controle de Estoque', SUB)]
-    story += [p('Python + Tkinter + MySQL + Matplotlib', ParagraphStyle('Tech', parent=SUB, fontSize=12, textColor=colors.HexColor('#1f2937'))), Spacer(1, 25*mm)]
+    story += [p('Python + Tkinter + MySQL + Matplotlib', ParagraphStyle('Tech', parent=SUB, fontSize=12, textColor=colors.HexColor('#1f2937')))]
+    story += [Spacer(1, 4*mm), p(
+        '<b>Código-fonte no GitHub</b><br/>'
+        '<link href="https://github.com/ArturrCosta/EstoqueTK.git" color="#2563eb">'
+        'https://github.com/ArturrCosta/EstoqueTK.git</link>',
+        ParagraphStyle('RepositoryLink', parent=BODY, fontSize=10, leading=14,
+                       alignment=TA_CENTER, spaceAfter=0),
+    ), Spacer(1, 10*mm)]
     story += [p('Objetivo', H1), p('O StockFlow e um prototipo desktop criado para demonstrar um sistema simples de controle de estoque. O projeto concentra cadastro de produtos, movimentacoes, indicadores e grafico em uma aplicacao pequena e facil de explicar.', BODY)]
     story += [p('1. Introducao', H1), p('A aplicacao possui uma janela de login e uma janela principal. Cada conta autenticada acessa somente seus proprios produtos e movimentacoes; contas novas comecam com estoque vazio. Depois da autenticacao, o usuario pode consultar o dashboard e realizar o CRUD de produtos. O historico e automatico: o cadastro registra a quantidade inicial como entrada, a edicao registra apenas a diferenca como entrada ou saida, e a exclusao registra a quantidade restante como saida. O historico continua visivel mesmo depois da exclusao do produto.', BODY)]
     story += [p('2. Atendimento aos criterios do trabalho', H1)]
