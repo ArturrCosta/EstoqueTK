@@ -230,35 +230,8 @@ def make_documentation():
 
 
 def make_presentation():
-    path = ROOT / 'apresentacao.pdf'
-    doc = SimpleDocTemplate(str(path), pagesize=landscape(A4), rightMargin=18*mm, leftMargin=18*mm, topMargin=14*mm, bottomMargin=14*mm)
-    story = []
-    slide_title = ParagraphStyle('SlideTitle', parent=H1, fontSize=22, leading=26, textColor=colors.HexColor('#1f2937'), spaceAfter=12)
-    bullet = ParagraphStyle('Bullet', parent=BODY, fontSize=14, leading=20, leftIndent=10, bulletIndent=0, spaceAfter=7)
-    center = ParagraphStyle('Center', parent=SUB, fontSize=12)
-
-    slides = [
-        ('STOCKFLOW', ['Sistema de Controle de Estoque', 'Python + Tkinter + MySQL + Matplotlib']),
-        ('Problema e objetivo', ['Centralizar o cadastro de produtos.', 'Controlar o saldo atual do estoque.', 'Registrar automaticamente alteracoes de estoque no cadastro, edicao e exclusao.', 'Visualizar indicadores e um grafico.']),
-        ('Funcionalidades', ['Login e cadastro de contas.', 'Cada conta ve somente seus produtos e movimentacoes.', 'Dashboard com produtos, unidades e estoque baixo.', 'CRUD completo de produtos.', 'Historico automatico de entradas e saidas.', 'Bloqueio de saida maior que o estoque.', 'Grafico com Matplotlib.']),
-        ('Banco de dados', ['usuarios - autenticacao.', 'produtos possuem usuario_id e nome unico por conta.', 'movimentacoes tambem possuem usuario_id.', 'produto_id liga o historico ao produto quando ele existe.', 'Dados antigos sao migrados para o admin.']),
-        ('POO e organizacao', ['DatabaseManager - MySQL e regras de dados.', 'LoginWindow - autenticacao.', 'MainWindow - interface.', 'Logger - registro de erros.', 'main.py - inicio da aplicacao.']),
-        ('Demonstracao', ['Login -> Dashboard.', 'Cadastrar produto -> editar -> excluir.', 'Cadastrar -> conferir ENTRADA; editar -> conferir diferenca; excluir -> conferir SAIDA.', 'Tentar colocar quantidade negativa.', 'Mostrar historico e grafico.', 'Mostrar error.log.']),
-        ('Codigo que vale explicar', ['Como o DatabaseManager abre conexao.', 'Como o CRUD usa INSERT, SELECT, UPDATE e DELETE.', 'Como cadastro, update_product e delete_product registram o historico automaticamente.', 'Como MainWindow troca as telas.', 'Como Logger grava excecoes.']),
-        ('Conclusao', ['Protótipo pequeno, funcional e modular.', 'Todos os requisitos principais ficam demonstraveis.', 'A interface pode receber uma identidade visual propria do grupo.']),
-    ]
-    for i, (title, points) in enumerate(slides):
-        story.append(Spacer(1, 18*mm))
-        story.append(p(title, TITLE if i == 0 else slide_title))
-        for point in points:
-            story.append(p('• ' + point, bullet))
-        if i == 0:
-            story.append(Spacer(1, 12*mm))
-            story.append(p('Trabalho de Aplicacao Tkinter com Banco de Dados MySQL', center))
-        if i != len(slides) - 1:
-            story.append(PageBreak())
-    doc.build(story, onFirstPage=header_footer, onLaterPages=header_footer)
-    return path
+    from slides_apresentacao import build_presentation
+    return build_presentation(ROOT)
 
 if __name__ == '__main__':
     make_documentation()

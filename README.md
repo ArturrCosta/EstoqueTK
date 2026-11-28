@@ -189,6 +189,8 @@ Para reproduzir as imagens no Windows e atualizar somente a documentação, apó
 
 O script de capturas abre e fecha as janelas automaticamente, sem acessar o MySQL nem modificar dados reais. Para atualizar também os slides, execute `.\.venv\Scripts\python.exe gerar_pdfs.py`.
 
+A apresentação tem 17 slides em formato widescreen, com capturas das telas e diagramas do banco e das classes. Sua diagramação fica em `slides_apresentacao.py`; o roteiro de 20 minutos está em `roteiro_apresentacao.md`. Para atualizar apenas `apresentacao.pdf`, execute `.\.venv\Scripts\python.exe -c "import gerar_pdfs; gerar_pdfs.make_presentation()"`.
+
 ### Categorias e normalização
 No cadastro/edição, o campo Categoria mostra categorias já usadas e também permite digitar uma nova. Nome e categoria são padronizados para minúsculas, sem acentos e com espaços duplicados removidos. Nomes equivalentes após essa padronização não podem ser cadastrados duas vezes na mesma conta.
 
